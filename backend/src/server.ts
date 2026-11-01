@@ -23,7 +23,7 @@ const allowedOrigins = [
   config.clientUrl,
   'http://localhost:3000',
   'http://127.0.0.1:3000',
-  'https://craftcv.vercel.app',
+  'https://resume-builder-lake-theta.vercel.app',
 ];
 
 app.use(
