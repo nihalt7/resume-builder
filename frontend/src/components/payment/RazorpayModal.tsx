@@ -1,12 +1,11 @@
-/*
 'use client';
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, FileText, Download, ShieldCheck, Sparkles, X, ArrowRight, Loader2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { api } from '@/services/api';
-import { useResumeStore } from '@/store/useResumeStore';
+// import { api } from '@/services/api';
+// import { useResumeStore } from '@/store/useResumeStore';
 
 interface RazorpayModalProps {
   isOpen: boolean;
@@ -16,11 +15,13 @@ interface RazorpayModalProps {
   onSuccess: () => void;
 }
 
+/* --- PAYMENT GATEWAY DISABLED TEMPORARILY ---
 declare global {
   interface Window {
     Razorpay: any;
   }
 }
+------------------------------------------- */
 
 export const RazorpayModal: React.FC<RazorpayModalProps> = ({
   isOpen,
@@ -33,6 +34,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [isSuccessState, setIsSuccessState] = useState(false);
 
+  /* --- PAYMENT GATEWAY DISABLED TEMPORARILY ---
   const loadRazorpayScript = (): Promise<boolean> => {
     return new Promise((resolve) => {
       if (typeof window !== 'undefined' && window.Razorpay) {
@@ -45,8 +47,24 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
       document.body.appendChild(script);
     });
   };
+  ------------------------------------------- */
 
   const handlePayment = async () => {
+    // --- DIRECT FREE UNLOCK (TEMPORARY) ---
+    setLoading(true);
+    setError(null);
+
+    confetti({
+      particleCount: 120,
+      spread: 70,
+      origin: { y: 0.6 },
+    });
+
+    setIsSuccessState(true);
+    onSuccess();
+    setLoading(false);
+
+    /* --- ORIGINAL RAZORPAY PAYMENT FLOW (UNCOMMENT TO RESTORE) ---
     try {
       setLoading(true);
       setError(null);
@@ -128,6 +146,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
       setError(err.response?.data?.message || err.message || 'Payment initialization failed');
       setLoading(false);
     }
+    --------------------------------------------------------------- */
   };
 
   const handleDownload = (format: 'pdf' | 'docx') => {
@@ -159,15 +178,15 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
               {/* Badge */}
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-semibold mb-4">
                 <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                <span>Special Launch Offer</span>
+                <span>Free Access Active</span>
               </div>
 
-              {/* Title & Description matching prompt specification */}
+              {/* Title & Description */}
               <h3 className="text-2xl font-black tracking-tight text-slate-900">
                 Your Resume Is Ready!
               </h3>
               <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
-                Download your professionally formatted resume for just <strong className="text-slate-900">₹9</strong>.
+                Download your professionally formatted resume for <strong className="text-slate-900">Free</strong> during our launch period.
               </p>
 
               {/* Feature Checklist */}
@@ -182,7 +201,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
                 </div>
                 <div className="flex items-center gap-2.5 text-sm text-slate-800 font-medium">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                  <span>One-time payment • No hidden subscriptions</span>
+                  <span>No payment required • No hidden subscriptions</span>
                 </div>
                 <div className="flex items-center gap-2.5 text-sm text-slate-800 font-medium">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
@@ -190,7 +209,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
                 </div>
               </div>
 
-              {/* Pricing Callout */}
+              {/* --- PRICING CALLOUT COMMENTED OUT ---
               <div className="flex items-baseline justify-between py-2 border-b border-slate-100 mb-6">
                 <div>
                   <span className="text-xs uppercase tracking-wider font-semibold text-slate-500">Total Due</span>
@@ -206,6 +225,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
                   </div>
                 </div>
               </div>
+              --------------------------------------- */}
 
               {error && (
                 <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg">
@@ -223,11 +243,11 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
                   {loading ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Connecting Secure Gateway...</span>
+                      <span>Unlocking Resume...</span>
                     </>
                   ) : (
                     <>
-                      <span>Pay ₹9 & Download</span>
+                      <span>Unlock & Download Free</span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}
@@ -243,11 +263,12 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
                 </button>
               </div>
 
-              {/* Trust Badge */}
+              {/* --- TRUST BADGE COMMENTED OUT ---
               <div className="mt-4 flex items-center justify-center gap-1.5 text-slate-400 text-[11px]">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                 <span>256-Bit SSL Encrypted • Powered by Razorpay</span>
               </div>
+              ----------------------------------- */}
             </div>
           ) : (
             /* Success & Immediate Download Screen */
@@ -256,10 +277,10 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <h3 className="text-2xl font-black text-slate-900">
-                Payment Verified!
+                Resume Unlocked!
               </h3>
               <p className="text-sm text-slate-600 mt-1.5">
-                Your resume is now permanently unlocked for unlimited downloads in both formats.
+                Your resume is now unlocked for unlimited downloads in both formats.
               </p>
 
               <div className="my-6 space-y-3">
@@ -293,8 +314,3 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
     </AnimatePresence>
   );
 };
-*/
-*/
-
-
-
