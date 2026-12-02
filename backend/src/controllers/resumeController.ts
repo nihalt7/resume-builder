@@ -1,7 +1,7 @@
 import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth.js';
 import { Resume } from '../models/Resume.js';
-import { ResumePurchase } from '../models/ResumePurchase.js';
+// import { ResumePurchase } from '../models/ResumePurchase.js';
 import { DocumentParserService } from '../services/documentParserService.js';
 import { AIService } from '../services/aiService.js';
 import { sendSuccess, sendError } from '../utils/response.js';
@@ -12,6 +12,7 @@ export class ResumeController {
       const userId = req.user!.id;
       const resumes = await Resume.find({ userId }).sort({ updatedAt: -1 });
 
+      /* --- PAYMENT CHECK DISABLED TEMPORARILY ---
       // Fetch purchase status for all user resumes in single query
       const purchases = await ResumePurchase.find({ userId, paymentStatus: 'paid' }).select('resumeId');
       const purchasedResumeIds = new Set(purchases.map(p => p.resumeId.toString()));
@@ -19,6 +20,13 @@ export class ResumeController {
       const enrichedResumes = resumes.map(r => ({
         ...r.toObject(),
         isPurchased: purchasedResumeIds.has(r._id.toString()),
+      }));
+      ------------------------------------------- */
+
+      // Unlock all resumes by default
+      const enrichedResumes = resumes.map(r => ({
+        ...r.toObject(),
+        isPurchased: true,
       }));
 
       return sendSuccess(res, enrichedResumes);
@@ -54,11 +62,18 @@ export class ResumeController {
         return sendError(res, 'Resume not found', 404);
       }
 
+      /* --- PAYMENT CHECK DISABLED TEMPORARILY ---
       const purchase = await ResumePurchase.findOne({ userId, resumeId: id, paymentStatus: 'paid' });
 
       return sendSuccess(res, {
         ...resume.toObject(),
         isPurchased: !!purchase,
+      });
+      ------------------------------------------- */
+
+      return sendSuccess(res, {
+        ...resume.toObject(),
+        isPurchased: true,
       });
     } catch (err: any) {
       return sendError(res, err.message, 500);
@@ -82,11 +97,18 @@ export class ResumeController {
         return sendError(res, 'Resume not found or unauthorized', 404);
       }
 
+      /* --- PAYMENT CHECK DISABLED TEMPORARILY ---
       const purchase = await ResumePurchase.findOne({ userId, resumeId: id, paymentStatus: 'paid' });
 
       return sendSuccess(res, {
         ...resume.toObject(),
         isPurchased: !!purchase,
+      }, 'Resume updated successfully');
+      ------------------------------------------- */
+
+      return sendSuccess(res, {
+        ...resume.toObject(),
+        isPurchased: true,
       }, 'Resume updated successfully');
     } catch (err: any) {
       return sendError(res, err.message, 500);
@@ -149,4 +171,3 @@ export class ResumeController {
     }
   }
 }
-
