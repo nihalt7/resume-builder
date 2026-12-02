@@ -1,3 +1,4 @@
+/*
 'use client';
 
 import React, { useState } from 'react';
@@ -292,4 +293,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({
     </AnimatePresence>
   );
 };
+*/
+
+
 
