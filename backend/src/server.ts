@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
+
 import { config } from './config/index.js';
 import { connectDB } from './config/database.js';
 import routes from './routes/index.js';
@@ -11,56 +12,101 @@ import { errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
 
-// Security Middlewares
+// Trust reverse proxy (Render)
+app.set('trust proxy', 1);
+
+// Server port
+const PORT = Number(process.env.PORT || config.port || 5000);
+
+// Security middleware
 app.use(
   helmet({
-    crossOriginResourcePolicy: { policy: 'cross-origin' },
+    crossOriginResourcePolicy: {
+      policy: 'cross-origin',
+    },
   })
 );
 
-// CORS configuration allowing frontend origin with cookies
+// Allowed frontend origins
 const allowedOrigins = [
   config.clientUrl,
+  process.env.CLIENT_URL,
   'http://localhost:3000',
   'http://127.0.0.1:3000',
   'https://resume-builder-lake-theta.vercel.app',
-];
+]
+  .filter(Boolean)
+  .map(origin => origin!.replace(/\/+$/, ''));
 
+// CORS configuration
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin) || process.env.NODE_ENV !== 'production') {
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        process.env.NODE_ENV !== 'production'
+      ) {
         callback(null, true);
       } else {
+        console.error(`Blocked CORS origin: ${origin}`);
         callback(new Error('Blocked by CORS policy'));
       }
     },
+
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'x-razorpay-signature'],
+
+    methods: [
+      'GET',
+      'POST',
+      'PUT',
+      'DELETE',
+      'OPTIONS',
+      'PATCH',
+    ],
+
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-Requested-With',
+      'x-razorpay-signature',
+    ],
+
+    optionsSuccessStatus: 204,
   })
 );
 
-// Logging
-app.use(morgan(config.nodeEnv === 'production' ? 'combined' : 'dev'));
+// Request logging
+app.use(
+  morgan(
+    config.nodeEnv === 'production'
+      ? 'combined'
+      : 'dev'
+  )
+);
 
-// Parsers
+// Body parsers
 app.use(express.json({ limit: '15mb' }));
-app.use(express.urlencoded({ extended: true, limit: '15mb' }));
+
+app.use(
+  express.urlencoded({
+    extended: true,
+    limit: '15mb',
+  })
+);
+
 app.use(cookieParser());
 
-// Rate Limiter for API endpoints
-const apiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 300, // max 300 requests per 15 min per IP
-  message: {
-    success: false,
-    message: 'Too many requests from this IP address, please try again in a few minutes.',
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
+// Root endpoint
+app.get('/', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'CraftCV API is running successfully',
+    service: 'CraftCV SaaS API',
+    version: '1.0.0',
+    health: '/api/health',
+  });
 });
-app.use('/api/', apiLimiter);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
@@ -74,29 +120,63 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Mount modular API routes
+// API rate limiter
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+
+  message: {
+    success: false,
+    message:
+      'Too many requests from this IP address. Please try again later.',
+  },
+
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Apply rate limiter
+app.use('/api', apiLimiter);
+
+// Mount API routes
 app.use('/api', routes);
+
+// Handle unknown routes
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: 'Route not found',
+    path: req.originalUrl,
+  });
+});
 
 // Centralized error handler
 app.use(errorHandler);
 
-// Connect to Database & start server
+// Connect database and start server
 const startServer = async () => {
-  await connectDB();
-  
-  app.listen(config.port, () => {
-    console.log(`=================================================`);
-    console.log(`🚀 CraftCV API Server running on port ${config.port}`);
-    console.log(`🌐 Health check: http://localhost:${config.port}/api/health`);
-    console.log(`💰 Pricing: ₹${config.resumeDownloadPriceINR} (INR) per resume download`);
-    console.log(`=================================================`);
-  });
+  try {
+    await connectDB();
+
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log('========================================');
+      console.log('CraftCV API Server Started Successfully');
+      console.log(`Port: ${PORT}`);
+      console.log(`Environment: ${config.nodeEnv}`);
+      console.log(`Health Check: /api/health`);
+      console.log(`Frontend: ${config.clientUrl}`);
+      console.log(
+        `Pricing: ₹${config.resumeDownloadPriceINR} (INR)`
+      );
+      console.log('========================================');
+    });
+  } catch (error) {
+    console.error('Failed to start server:', error);
+    process.exit(1);
+  }
 };
 
-startServer().catch(err => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+// Start application
+startServer();
 
 export default app;
-
